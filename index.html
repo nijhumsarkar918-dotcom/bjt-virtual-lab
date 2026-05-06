@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BJT Virtual Lab</title>
+</head>
+<body style="font-family: Arial;">
+
+<h2>BJT Virtual Lab</h2>
+
+<div style="display:flex; gap:30px;">
+
+  <!-- CONTROLS -->
+  <div>
+    <label>Base Voltage (Vb)</label><br>
+    <input type="range" id="vb" min="0" max="2" step="0.1" oninput="calculate()">
+    <span id="vbVal">0</span> V<br><br>
+
+    <label>Collector Voltage (Vcc)</label><br>
+    <input type="range" id="vcc" min="0" max="10" step="0.5" oninput="calculate()">
+    <span id="vccVal">0</span> V<br><br>
+
+    <label>Collector Resistance (Rc)</label><br>
+    <input type="range" id="rc" min="100" max="5000" step="100" oninput="calculate()">
+    <span id="rcVal">100</span> Ω<br><br>
+
+    <h3 id="mode"></h3>
+    <h3 id="result"></h3>
+  </div>
+
+  <!-- GRAPH -->
+  <canvas id="graph" width="400" height="300" style="border:1px solid black;"></canvas>
+
+</div>
+
+<br>
+
+<!-- CIRCUIT -->
+<h3>Circuit Diagram</h3>
+
+<svg width="400" height="300">
+
+  <line x1="200" y1="30" x2="200" y2="150" stroke="black"/>
+
+  <circle id="flow1" cx="200" cy="50" r="4" fill="red"/>
+  <circle id="flow2" cx="200" cy="90" r="4" fill="red"/>
+
+  <circle cx="200" cy="170" r="20" stroke="black" fill="none"/>
+
+  <line x1="200" y1="190" x2="200" y2="240" stroke="black"/>
+  <circle id="flow3" cx="200" cy="210" r="4" fill="red"/>
+
+  <line x1="180" y1="170" x2="120" y2="170" stroke="black"/>
+  <circle id="flow4" cx="150" cy="170" r="4" fill="blue"/>
+
+</svg>
+
+<script>
+
+let pos = 0;
+
+// smooth update
+setInterval(() => {
+  calculate();
+}, 50);
+
+function calculate() {
+  let vb = parseFloat(document.getElementById("vb").value);
+  let vcc = parseFloat(document.getElementById("vcc").value);
+  let rc = parseFloat(document.getElementById("rc").value);
+
+  document.getElementById("vbVal").innerText = vb;
+  document.getElementById("vccVal").innerText = vcc;
+  document.getElementById("rcVal").innerText = rc;
+
+  let beta = 100;
+  let vbe = 0.7;
+
+  let ib = (vb - vbe) / 1000;
+  if (ib < 0) ib = 0;
+
+  let ic = beta * ib;
+  let vc = vcc - (ic * rc);
+
+  let mode = "";
+
+  if (vb < 0.7) {
+    mode = "Cutoff Region";
+  } else if (vc > 0.2) {
+    mode = "Active Region";
+  } else {
+    mode = "Saturation Region";
+  }
+
+  document.getElementById("mode").innerHTML = "Mode: " + mode;
+
+  document.getElementById("result").innerHTML =
+    "Ic: " + ic.toFixed(4) + " A<br>" +
+    "Vc: " + vc.toFixed(2) + " V";
+
+  drawGraph(vb);
+  animateFlow();
+}
+
+// graph
+function drawGraph(vb) {
+  let canvas = document.getElementById("graph");
+  let ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  ctx.beginPath();
+  ctx.moveTo(40, 260);
+  ctx.lineTo(380, 260);
+  ctx.moveTo(40, 260);
+  ctx.lineTo(40, 20);
+  ctx.stroke();
+
+  ctx.fillText("Vce", 200, 290);
+  ctx.fillText("Ic", 10, 30);
+
+  let beta = 100;
+  let vbe = 0.7;
+
+  let ib_main = (vb - vbe) / 1000;
+  if (ib_main < 0) ib_main = 0;
+
+  let baseCurrents = [
+    ib_main * 0.5,
+    ib_main,
+    ib_main * 1.5,
+    ib_main * 2
+  ];
+
+  baseCurrents.forEach((ib, index) => {
+
+    let ic_sat = ib * beta;
+
+    ctx.beginPath();
+
+    for (let v = 0; v <= 10; v += 0.1) {
+      let current;
+
+      if (v < 0.2) {
+        current = ic_sat * (v / 0.2);
+      } else {
+        current = ic_sat;
+      }
+
+      let x = 40 + (v / 10) * 300;
+      let y = 260 - (current * 5000);
+
+      if (v === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+
+    ctx.stroke();
+
+    ctx.fillText("Ib " + (index + 1), 300, 40 + index * 15);
+  });
+}
+
+// animation
+function animateFlow() {
+  pos += 2;
+
+  document.getElementById("flow1").setAttribute("cy", 50 + (pos % 80));
+  document.getElementById("flow2").setAttribute("cy", 90 + (pos % 80));
+  document.getElementById("flow3").setAttribute("cy", 190 + (pos % 40));
+  document.getElementById("flow4").setAttribute("cx", 120 + (pos % 60));
+}
+
+</script>
+
+</body>
+</html>
